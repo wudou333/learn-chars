@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>识字宝</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#FF6B35">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="识字宝">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+:root{--primary:#FF6B35;--primary-dark:#E55A2B;--bg:#FFF8F0;--card:#FFFFFF;--text:#2D2D2D;--sub:#888;--border:#F0E8E0;--green:#4CAF50;--red:#F44336;--gold:#FFB800;--blue:#5B8DEF;--radius:16px;--shadow:0 2px 12px rgba(0,0,0,0.06);--bottom-nav-h:64px;--header-h:52px;--safe-b:env(safe-area-inset-bottom,0px)}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden;font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;background:var(--bg);color:var(--text);-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+.app{height:100%;display:flex;flex-direction:column;max-width:480px;margin:0 auto;position:relative}
+.page{flex:1;overflow-y:auto;overflow-x:hidden;padding:0 16px 20px;-webkit-overflow-scrolling:touch;display:none}
+.page.active{display:block}
+.header{height:var(--header-h);display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:var(--bg);position:sticky;top:0;z-index:10}
+.header h2{font-size:20px;font-weight:700}
+.header .streak{display:flex;align-items:center;gap:4px;font-size:14px;font-weight:600;color:var(--primary)}
+.bottom-nav{height:calc(var(--bottom-nav-h) + var(--safe-b));padding-bottom:var(--safe-b);display:flex;background:var(--card);border-top:1px solid var(--border);flex-shrink:0}
+.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;transition:all 0.2s;color:var(--sub);font-size:11px}
+.nav-item .icon{font-size:22px}
+.nav-item.active{color:var(--primary)}
+.nav-item:active{opacity:0.7}
+.level-tabs{display:flex;gap:8px;padding:4px 0 12px;overflow-x:auto;scrollbar-width:none}
+.level-tabs::-webkit-scrollbar{display:none}
+.level-tab{padding:8px 16px;border-radius:20px;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer;border:1.5px solid var(--border);background:var(--card);color:var(--sub);transition:all 0.2s;flex-shrink:0}
+.level-tab.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+.char-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.char-card{aspect-ratio:1;background:var(--card);border-radius:var(--radius);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;box-shadow:var(--shadow);transition:all 0.2s;position:relative;overflow:hidden}
+.char-card:active{transform:scale(0.95)}
+.char-card .c-char{font-size:32px;font-weight:800;color:var(--text);line-height:1}
+.char-card .c-pinyin{font-size:11px;color:var(--sub);margin-top:2px}
+.char-card .c-star{position:absolute;top:4px;right:6px;font-size:12px}
+.char-card.mastered{border:2px solid var(--green)}
+.char-card.learning{border:2px solid var(--gold)}
+.detail-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.4);z-index:100;display:none;align-items:center;justify-content:center;padding:20px}
+.detail-overlay.show{display:flex}
+.detail-card{background:var(--card);border-radius:24px;padding:24px;width:100%;max-width:360px;text-align:center;animation:slideUp 0.3s ease;max-height:85vh;overflow-y:auto}
+.detail-card .big-char{font-size:80px;font-weight:900;color:var(--text);line-height:1.2;margin:10px 0}
+.detail-card .big-pinyin{font-size:24px;color:var(--primary);font-weight:600}
+.detail-card .info-row{display:flex;justify-content:center;gap:16px;margin:12px 0;font-size:14px;color:var(--sub)}
+.detail-card .info-row span{background:var(--bg);padding:4px 12px;border-radius:12px}
+.detail-stroke{width:140px;height:140px;margin:12px auto;background:#FFF8F0;border-radius:16px;border:2px dashed var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.detail-stroke .stroke-char{font-size:72px;font-weight:900;color:#ccc;transition:all 0.35s}
+.detail-stroke.playing .stroke-char{color:var(--text);transform:scale(1.05)}
+.btn-row{display:flex;gap:10px;margin-top:14px}
+.btn{flex:1;padding:12px;border-radius:12px;border:none;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;transition:all 0.15s}
+.btn:active{transform:scale(0.95)}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-outline{background:transparent;border:2px solid var(--primary);color:var(--primary)}
+.btn-close{position:absolute;top:8px;right:8px;background:rgba(0,0,0,0.05);border:none;border-radius:50%;width:32px;height:32px;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.practice-card{background:var(--card);border-radius:var(--radius);padding:20px;margin-bottom:12px;box-shadow:var(--shadow);cursor:pointer;display:flex;align-items:center;gap:14px;transition:all 0.2s}
+.practice-card:active{transform:scale(0.98)}
+.practice-card .p-icon{font-size:36px;width:52px;height:52px;display:flex;align-items:center;justify-content:center;background:var(--bg);border-radius:14px;flex-shrink:0}
+.practice-card .p-info{flex:1}
+.practice-card .p-title{font-size:16px;font-weight:700;margin-bottom:4px}
+.practice-card .p-desc{font-size:13px;color:var(--sub)}
+.practice-card .p-arrow{font-size:18px;color:var(--sub)}
+.quiz-screen{position:fixed;top:0;left:0;right:0;bottom:0;background:var(--bg);z-index:150;display:none;flex-direction:column;max-width:480px;margin:0 auto}
+.quiz-screen.active{display:flex}
+.quiz-header{display:flex;align-items:center;padding:12px 16px;gap:12px}
+.quiz-close{background:none;border:none;font-size:24px;cursor:pointer;padding:4px}
+.quiz-progress{flex:1;height:6px;background:var(--border);border-radius:3px;overflow:hidden}
+.quiz-progress-fill{height:100%;background:var(--primary);border-radius:3px;transition:width 0.3s}
+.quiz-body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;gap:20px}
+.quiz-prompt{text-align:center}
+.quiz-prompt .qp-emoji{font-size:60px;display:block}
+.quiz-prompt .qp-char{font-size:64px;font-weight:900;color:var(--text);margin:10px 0}
+.quiz-prompt .qp-hint{font-size:16px;color:var(--sub)}
+.quiz-options{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:300px}
+.quiz-opt{padding:18px;border-radius:14px;border:2px solid var(--border);background:var(--card);font-size:28px;font-weight:800;cursor:pointer;text-align:center;transition:all 0.2s;font-family:inherit}
+.quiz-opt:active{transform:scale(0.94)}
+.quiz-opt.correct{background:#E8F5E9;border-color:var(--green);color:var(--green)}
+.quiz-opt.wrong{background:#FFEBEE;border-color:var(--red);color:var(--red)}
+.quiz-feedback{font-size:18px;font-weight:700;min-height:28px;text-align:center}
+.profile-header{text-align:center;padding:24px 0 16px}
+.profile-avatar{width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,#FF6B35,#FFB800);display:flex;align-items:center;justify-content:center;font-size:36px;margin:0 auto 12px}
+.profile-name{font-size:20px;font-weight:700}
+.profile-sub{font-size:13px;color:var(--sub);margin-top:2px}
+.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.stat-item{background:var(--card);border-radius:var(--radius);padding:14px;text-align:center;box-shadow:var(--shadow)}
+.stat-item .s-num{font-size:24px;font-weight:800;color:var(--primary)}
+.stat-item .s-label{font-size:12px;color:var(--sub);margin-top:2px}
+.achieve-section{margin-bottom:16px}
+.achieve-section h3{font-size:16px;font-weight:700;margin-bottom:10px}
+.achieve-list{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}
+.achieve-list::-webkit-scrollbar{display:none}
+.achieve-badge{min-width:68px;text-align:center;padding:10px 8px;background:var(--card);border-radius:14px;box-shadow:var(--shadow);flex-shrink:0}
+.achieve-badge .ab-icon{font-size:28px}
+.achieve-badge .ab-name{font-size:11px;color:var(--sub);margin-top:4px}
+.achieve-badge.locked{opacity:0.4}
+.toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:var(--primary);color:#fff;padding:10px 24px;border-radius:20px;font-size:14px;font-weight:600;z-index:200;opacity:0;transition:opacity 0.3s;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1}
+@keyframes slideUp{from{transform:translateY(30px);opacity:0}to{transform:translateY(0);opacity:1}}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="header"><h2>识字宝</h2><div class="streak">🔥 <span id="streakDays">0</span>天</div></div>
+<div class="page active" id="page-learn"><div class="level-tabs" id="levelTabs"></div><div class="char-grid" id="charGrid"></div></div>
+<div class="page" id="page-practice"><div style="padding-top:8px">
+<div class="practice-card" onclick="startQuiz('listen')"><div class="p-icon">🔊</div><div class="p-info"><div class="p-title">听音选字</div><div class="p-desc">听发音，选出正确的汉字</div></div><div class="p-arrow">›</div></div>
+<div class="practice-card" onclick="startQuiz('image')"><div class="p-icon">🖼</div><div class="p-info"><div class="p-title">看图选字</div><div class="p-desc">看图片，选出对应的汉字</div></div><div class="p-arrow">›</div></div>
+<div class="practice-card" onclick="startQuiz('word')"><div class="p-icon">📝</div><div class="p-info"><div class="p-title">组词填空</div><div class="p-desc">看词语，填入缺少的汉字</div></div><div class="p-arrow">›</div></div>
+</div></div>
+<div class="page" id="page-profile">
+<div class="profile-header"><div class="profile-avatar">👶</div><div class="profile-name">小学员</div><div class="profile-sub" id="profileLevel">入门阶段</div></div>
+<div class="stats-grid">
+<div class="stat-item"><div class="s-num" id="statLearned">0</div><div class="s-label">已学汉字</div></div>
+<div class="stat-item"><div class="s-num" id="statAccuracy">0%</div><div class="s-label">答题正确率</div></div>
+<div class="stat-item"><div class="s-num" id="statStreak">0</div><div class="s-label">连续天数</div></div>
+</div>
+<div class="achieve-section"><h3>🏆 成就徽章</h3><div class="achieve-list" id="achieveList"></div></div>
+</div>
+<div class="bottom-nav">
+<div class="nav-item active" data-page="learn" onclick="switchPage('learn')"><span class="icon">📖</span>学习</div>
+<div class="nav-item" data-page="practice" onclick="switchPage('practice')"><span class="icon">🎯</span>练习</div>
+<div class="nav-item" data-page="profile" onclick="switchPage('profile')"><span class="icon">👤</span>我的</div>
+</div>
+</div>
+<div class="detail-overlay" id="detailOverlay"><div class="detail-card" id="detailCard"></div></div>
+<div class="quiz-screen" id="quizScreen"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+var LEVELS=["入门","基础","进阶","高级"];
+var CHARS=[[{"l":0,"c":"一","p":"yī","m":"一个","e":"1️⃣","w":"一个","r":"一","s":1},{"l":0,"c":"二","p":"èr","m":"两个","e":"2️⃣","w":"二月","r":"二","s":2},{"l":0,"c":"三","p":"sān","m":"三个","e":"3️⃣","w":"三天","r":"一","s":3},{"l":0,"c":"大","p":"dà","m":"大的","e":"🐘","w":"大人","r":"大","s":3},{"l":0,"c":"小","p":"xiǎo","m":"小的","e":"🐭","w":"小鸟","r":"小","s":3},{"l":0,"c":"上","p":"shàng","m":"上面","e":"⬆️","w":"上学","r":"一","s":3},{"l":0,"c":"下","p":"xià","m":"下面","e":"⬇️","w":"下雨","r":"一","s":3},{"l":0,"c":"人","p":"rén","m":"人类","e":"🧑","w":"大人","r":"人","s":2},{"l":0,"c":"口","p":"kǒu","m":"嘴巴","e":"👄","w":"口水","r":"口","s":3},{"l":0,"c":"手","p":"shǒu","m":"手掌","e":"🤚","w":"小手","r":"手","s":4},{"l":0,"c":"日","p":"rì","m":"太阳","e":"☀️","w":"日出","r":"日","s":4},{"l":0,"c":"月","p":"yuè","m":"月亮","e":"🌙","w":"月亮","r":"月","s":4},{"l":0,"c":"水","p":"shuǐ","m":"水流","e":"💧","w":"喝水","r":"水","s":4},{"l":0,"c":"火","p":"huǒ","m":"火焰","e":"🔥","w":"火车","r":"火","s":4},{"l":0,"c":"山","p":"shān","m":"高山","e":"⛰️","w":"上山","r":"山","s":3},{"l":0,"c":"木","p":"mù","m":"树木","e":"🌳","w":"木头","r":"木","s":4},{"l":0,"c":"花","p":"huā","m":"花朵","e":"🌸","w":"开花","r":"艹","s":7},{"l":0,"c":"草","p":"cǎo","m":"小草","e":"🌿","w":"草地","r":"艹","s":9},{"l":0,"c":"天","p":"tiān","m":"天空","e":"🌤️","w":"今天","r":"一","s":4},{"l":0,"c":"地","p":"dì","m":"地面","e":"🌍","w":"地上","r":"土","s":6},{"l":0,"c":"目","p":"mù","m":"眼睛","e":"👁️","w":"目光","r":"目","s":5},{"l":0,"c":"耳","p":"ěr","m":"耳朵","e":"👂","w":"耳朵","r":"耳","s":6},{"l":0,"c":"牛","p":"niú","m":"牛","e":"🐮","w":"牛奶","r":"牛","s":4},{"l":0,"c":"羊","p":"yáng","m":"羊","e":"🐑","w":"山羊","r":"羊","s":6},{"l":0,"c":"马","p":"mǎ","m":"马","e":"🐴","w":"小马","r":"马","s":3},{"l":0,"c":"鱼","p":"yú","m":"鱼","e":"🐟","w":"金鱼","r":"鱼","s":8},{"l":0,"c":"鸟","p":"niǎo","m":"鸟","e":"🐦","w":"小鸟","r":"鸟","s":5},{"l":0,"c":"虫","p":"chóng","m":"虫子","e":"🐛","w":"虫子","r":"虫","s":6},{"l":0,"c":"云","p":"yún","m":"云朵","e":"☁️","w":"白云","r":"二","s":4},{"l":0,"c":"风","p":"fēng","m":"风","e":"💨","w":"刮风","r":"风","s":4},{"l":0,"c":"雨","p":"yǔ","m":"下雨","e":"🌧️","w":"下雨","r":"雨","s":8},{"l":0,"c":"星","p":"xīng","m":"星星","e":"⭐","w":"星星","r":"日","s":9},{"l":0,"c":"田","p":"tián","m":"田地","e":"🌾","w":"水田","r":"田","s":5},{"l":0,"c":"石","p":"shí","m":"石头","e":"🪨","w":"石头","r":"石","s":5},{"l":0,"c":"土","p":"tǔ","m":"泥土","e":"🟫","w":"土地","r":"土","s":3},{"l":0,"c":"门","p":"mén","m":"门","e":"🚪","w":"开门","r":"门","s":3},{"l":0,"c":"车","p":"chē","m":"车子","e":"🚗","w":"汽车","r":"车","s":4},{"l":0,"c":"书","p":"shū","m":"书本","e":"📖","w":"读书","r":"乙","s":4},{"l":0,"c":"刀","p":"dāo","m":"刀子","e":"🔪","w":"小刀","r":"刀","s":2},{"l":0,"c":"力","p":"lì","m":"力气","e":"💪","w":"大力","r":"力","s":2}]];
+
+var currentLevel=0,currentPage="learn";
+var learningData=JSON.parse(localStorage.getItem("szb_data")||"{}");
+var streakDays=parseInt(localStorage.getItem("szb_streak")||"0");
+var lastVisit=localStorage.getItem("szb_lastVisit")||"";
+var quizMode="",quizChars=[],quizIndex=0,quizScore=0,quizTotal=0,quizLocked=!1;
+
+function save(){localStorage.setItem("szb_data",JSON.stringify(learningData));localStorage.setItem("szb_streak",streakDays);localStorage.setItem("szb_lastVisit",lastVisit)}
+function showToast(msg){var t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");setTimeout(function(){t.classList.remove("show")},2000)}
+function updateStreak(){var today=new Date().toDateString();if(lastVisit!==today){var y=new Date(Date.now()-86400000).toDateString();if(lastVisit===y)streakDays++;else if(lastVisit!==today)streakDays=1;lastVisit=today;save()}document.getElementById("streakDays").textContent=streakDays;document.getElementById("statStreak").textContent=streakDays}
+function switchPage(page){currentPage=page;document.querySelectorAll(".page").forEach(function(p){p.classList.remove("active")});document.getElementById("page-"+page).classList.add("active");document.querySelectorAll(".nav-item").forEach(function(n){n.classList.remove("active")});var nv=document.querySelector('.nav-item[data-page="'+page+'"]');if(nv)nv.classList.add("active");if(page==="learn")renderLearnPage();else if(page==="profile")renderProfilePage()}
+function shuffle(a){var arr=a.slice();for(var i=arr.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=arr[i];arr[i]=arr[j];arr[j]=t}return arr}
+function getCharData(ch){for(var i=0;i<CHARS.length;i++){if(CHARS[i].c===ch)return CHARS[i]}return null}
+function renderLearnPage(){document.getElementById("levelTabs").innerHTML=LEVELS.map(function(name,i){return'<div class="level-tab'+(i===currentLevel?" active":"")+'" onclick="setLevel('+i+')">'+name+"</div>"}).join("");var lc=CHARS.filter(function(c){return c.l===currentLevel});document.getElementById("charGrid").innerHTML=lc.map(function(c){var d=learningData[c.c]||{},border="";if(d.pass>=10)border="mastered";else if(d.seen)border="learning";var star=d.pass>=10?"⭐":"";return'<div class="char-card '+border+'" onclick="showDetail(''+c.c+"')"><div class="c-star">"+star+"</div><div class="c-char">"+c.c+'</div><div class="c-pinyin">'+c.p+"</div></div>"}).join("")}
+function setLevel(lv){currentLevel=lv;renderLearnPage()}
+function showDetail(ch){var c=getCharData(ch);if(!c)return;var d=learningData[ch]||{},passes=d.pass||0;document.getElementById("detailOverlay").classList.add("show");document.getElementById("detailCard").innerHTML='<div style="position:relative"><button class="btn-close" onclick="closeDetail()">✕</button><div class="big-char">'+c.c+'</div><div class="big-pinyin">'+c.p+'</div></div><div class="info-row"><span>📝 '+c.m+'</span><span>🔤 '+c.r+'部</span><span>✏️ '+c.s+'画</span></div><div class="detail-stroke" id="strokeBox" onclick="playStroke(''+c.c+"')"><span class="stroke-char" id="strokeChar">"+c.c+"</span></div><div style="font-size:13px;color:var(--sub);margin-top:4px">👆 点击查看笔画动画</div><div style="margin-top:8px;font-size:14px;color:var(--sub)">📖 "+c.w+'</div><div class="btn-row"><button class="btn btn-outline" onclick="speakChar(''+c.c+"','"+c.p+"')">🔊 听发音</button><button class="btn btn-primary" onclick="markMastered('"+ch+"')">✅ "+(passes>=10?"已掌握":"标记学会")+"</button></div>";if(!learningData[ch])learningData[ch]={seen:!0,pass:0,attempts:0};else learningData[ch].seen=!0;save();setTimeout(function(){speakChar(c.c,c.p)},400)}
+function closeDetail(){document.getElementById("detailOverlay").classList.remove("show")}
+function playStroke(ch){var box=document.getElementById("strokeBox"),ce=document.getElementById("strokeChar");box.classList.add("playing");ce.textContent=ch;setTimeout(function(){box.classList.remove("playing")},400)}
+function markMastered(ch){if(!learningData[ch])learningData[ch]={seen:!0,pass:0,attempts:0};learningData[ch].pass=(learningData[ch].pass||0)+5;save();showToast("✅ 「"+ch+"」已记录！");var pc=getCharData(ch);if(pc)showDetail(ch);renderLearnPage()}
+function speakChar(ch,py){if(!window.speechSynthesis)return;speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(ch);u.lang="zh-CN";u.rate=0.7;u.pitch=1.2;speechSynthesis.speak(u)}
+document.addEventListener("touchstart",function(){if(window.speechSynthesis){var u=new SpeechSynthesisUtterance("");u.volume=0;speechSynthesis.speak(u)}},{once:!0});
+function startQuiz(mode){quizMode=mode;quizIndex=0;quizScore=0;quizTotal=0;quizLocked=!1;var pool=CHARS.filter(function(c){return c.l===currentLevel||(learningData[c.c]&&learningData[c.c].seen)});quizChars=shuffle(pool.length>0?pool:CHARS.filter(function(c){return c.l===currentLevel})).slice(0,10);document.getElementById("quizScreen").classList.add("active");renderQuizQuestion()}
+function closeQuiz(){document.getElementById("quizScreen").classList.remove("active");document.getElementById("quizScreen").innerHTML=""}
+function renderQuizQuestion(){if(quizIndex>=quizChars.length)return quizFinish();var correct=quizChars[quizIndex];quizLocked=!1;var promptHTML="",others=shuffle(CHARS.filter(function(c){return c.l===currentLevel&&c.c!==correct.c})).slice(0,3),allOpts=shuffle([correct].concat(others));if(quizMode==="listen"){promptHTML='<div class="qp-emoji">🔊</div><div class="qp-hint">听发音，选正确的字</div>'}else if(quizMode==="image"){promptHTML='<div class="qp-emoji">'+correct.e+'</div><div class="qp-hint">'+correct.m+" 是哪个字？</div>"}else if(quizMode==="word"){var w=correct.w,blank=w.replace(correct.c,"___");promptHTML='<div class="qp-emoji">📝</div><div class="qp-hint" style="font-size:24px;font-weight:700">'+blank+"</div>"}document.getElementById("quizScreen").innerHTML='<div class="quiz-header"><button class="quiz-close" onclick="closeQuiz()">✕</button><div class="quiz-progress"><div class="quiz-progress-fill" style="width:'+quizIndex/quizChars.length*100+'%"></div></div><span style="font-size:13px;color:var(--sub)">'+(quizIndex+1)+"/"+quizChars.length+'</span></div><div class="quiz-body"><div class="quiz-prompt">'+promptHTML+'</div><div class="quiz-options" id="quizOpts">'+allOpts.map(function(o){return'<button class="quiz-opt" onclick="answerQuiz(''+o.c+"','"+correct.c+"',this)">"+o.c+"</button>"}).join("")+'</div><div class="quiz-feedback" id="quizFB"></div></div>';if(quizMode==="listen")setTimeout(function(){speakChar(correct.c,correct.p)},500)}
+function answerQuiz(picked,correct,btnEl){if(quizLocked)return;quizLocked=!0;quizTotal++;var isCorrect=picked===correct,fb=document.getElementById("quizFB");if(isCorrect){quizScore++;btnEl.classList.add("correct");fb.textContent="✅ 太棒了！";fb.style.color="var(--green)";var cd=learningData[correct]||{seen:!0,pass:0,attempts:0};cd.pass=(cd.pass||0)+1;cd.attempts=(cd.attempts||0)+1;learningData[correct]=cd;save()}else{btnEl.classList.add("wrong");fb.innerHTML="❌ 答案是「"+correct+"」";fb.style.color="var(--red)";document.querySelectorAll(".quiz-opt").forEach(function(b){if(b.textContent.trim()===correct)b.classList.add("correct")});var cd2=learningData[correct]||{seen:!0,pass:0,attempts:0};cd2.attempts=(cd2.attempts||0)+1;learningData[correct]=cd2;save()}document.querySelectorAll(".quiz-opt").forEach(function(b){b.disabled=!0});setTimeout(function(){quizIndex++;renderQuizQuestion()},isCorrect?1000:1800)}
+function quizFinish(){var pct=quizTotal>0?Math.round(quizScore/quizTotal*100):0;document.getElementById("quizScreen").innerHTML='<div class="quiz-body"><div style="font-size:72px">'+(pct>=80?"🎉":pct>=60?"👍":"💪")+'</div><div style="font-size:24px;font-weight:800">'+(pct>=80?"非常棒！":pct>=60?"继续加油！":"多多练习哦！")+'</div><div style="font-size:18px;color:var(--sub)">正确 '+quizScore+"/"+quizTotal+"（"+pct+"%）</div><button class="btn btn-primary" style="width:160px;margin-top:10px" onclick="closeQuiz();switchPage('learn')">继续学习</button><button class="btn btn-outline" style="width:160px" onclick="startQuiz('"+quizMode+"')">再来一次</button></div>";updateStreak()}
+function renderProfilePage(){var learned=CHARS.filter(function(c){return learningData[c.c]&&learningData[c.c].pass>=5}).length,totalAttempts=CHARS.reduce(function(s,c){return s+(learningData[c.c]?learningData[c.c].attempts||0:0)},0),totalCorrect=CHARS.reduce(function(s,c){return s+(learningData[c.c]?learningData[c.c].pass||0:0)},0),accuracy=totalAttempts>0?Math.round(totalCorrect/Math.max(totalAttempts,1)*100):0;document.getElementById("statLearned").textContent=learned;document.getElementById("statAccuracy").textContent=accuracy+"%";document.getElementById("statStreak").textContent=streakDays;document.getElementById("profileLevel").textContent=learned>=100?"🏆 识字小达人":learned>=50?"💪 进阶学习":"🌱 入门阶段";var achievements=[{icon:"🌟",name:"初来乍到",cond:learned>=1},{icon:"📚",name:"学10个字",cond:learned>=10},{icon:"🎓",name:"学50个字",cond:learned>=50},{icon:"🏆",name:"学100个字",cond:learned>=100},{icon:"🔥",name:"连续3天",cond:streakDays>=3},{icon:"💯",name:"正确率80%",cond:accuracy>=80},{icon:"👑",name:"全能学霸",cond:learned>=100&&accuracy>=80}];document.getElementById("achieveList").innerHTML=achievements.map(function(a){return'<div class="achieve-badge'+(a.cond?"":" locked")+'"><div class="ab-icon">'+a.icon+'</div><div class="ab-name">'+a.name+"</div></div>"}).join("")}
+
+updateStreak();renderLearnPage();
+if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
+</script>
+</body>
+</html>
